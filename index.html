@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual de Despliegue AWS EC2 - Curso Fase Servicios</title>
+    <style>
+        :root {
+            --primary: #232f3e; /* AWS Blue/Grey */
+            --accent: #ff9900;  /* AWS Orange */
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+            --code-bg: #1e1e1e;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 5px solid var(--accent);
+        }
+        header h1 {
+            margin: 0;
+            font-size: 2.2rem;
+        }
+        header h2 {
+            margin: 5px 0 15px 0;
+            font-size: 1.3rem;
+            color: #cbd5e1;
+            font-weight: 400;
+        }
+        .meta-info {
+            background-color: rgba(255, 255, 255, 0.1);
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        h3 {
+            color: var(--primary);
+            border-left: 5px solid var(--accent);
+            padding-left: 12px;
+            margin-top: 0;
+            font-size: 1.4rem;
+        }
+        p {
+            margin: 10px 0;
+        }
+        ol, ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        code {
+            background-color: #f1f5f9;
+            color: #db2777;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9rem;
+        }
+        pre {
+            background-color: var(--code-bg);
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9rem;
+            border-left: 4px solid var(--accent);
+        }
+        .badge {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 6px;
+            color: #64748b;
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Manual del Servidor de Producción (AWS EC2)</h1>
+        <h2>Curso Fase Servicios</h2>
+        <div class="meta-info">
+            <strong>Dr:</strong> Walter Richard Paiva Ayala
+        </div>
+    </header>
+
+    <div class="container">
+
+        <div class="card">
+            <h3>Introducción al Entorno</h3>
+            <p>Este manual técnico detalla paso a paso la provisión, configuración y despliegue de una aplicación web estructurada en PHP con base de datos MySQL utilizando infraestructura Cloud de Amazon Web Services (AWS EC2) bajo un entorno <strong>LEMP</strong> (Linux Ubuntu, Nginx, MySQL, PHP-FPM).</p>
+        </div>
+
+        <div class="card">
+            <h3>Paso 1: Creación del Servidor VPS (Amazon EC2)</h3>
+            <ol>
+                <li>Inicie sesión en la Consola de AWS y diríjase al panel de <strong>EC2</strong>.</li>
+                <li>Haga clic en <strong>Launch Instance</strong> (Lanzar instancia).</li>
+                <li>Asigne un nombre identificativo a su servidor.</li>
+                <li>En <strong>AMI (Sistema Operativo)</strong>, elija <strong>Ubuntu Server 24.04 LTS</strong> o 22.04 LTS.</li>
+                <li>En <strong>Tipo de instancia</strong>, seleccione <code>t2.micro</code> (Apto para capa gratuita).</li>
+                <li>Genere un nuevo par de claves (Key Pair), asígnele un nombre y descargue el archivo <code>.pem</code> (ej: <code>bernerspaiva.pem</code>). Guarde este archivo de forma segura.</li>
+                <li>En <strong>Network Settings (Firewall)</strong>, active las casillas:
+                    <ul>
+                        <li>Permitir tráfico SSH (Puerto 22) de cualquier lugar.</li>
+                        <li>Permitir tráfico HTTP (Puerto 80) de internet.</li>
+                        <li>Permitir tráfico HTTPS (Puerto 443) de internet.</li>
+                    </ul>
+                </li>
+                <li>Haga clic en <strong>Lanzar instancia</strong>.</li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h3>Paso 2: Conexión Segura vía SSH y Permisos de la Clave</h3>
+            <p>Abra la terminal de su computadora local (como Windows PowerShell) en la carpeta donde almacenó su archivo de clave privada.</p>
+            <p><strong>Restringir permisos en Windows (PowerShell):</strong> Para evitar el error de claves muy abiertas, ejecute los siguientes comandos:</p>
+            <pre>icacls .\bernerspaiva.pem /reset
+icacls .\bernerspaiva.pem /grant:r "$($env:username):(R)"
+icacls .\bernerspaiva.pem /inheritance:r</pre>
+            
+            <p><strong>Comando de Conexión:</strong> Conéctese utilizando el usuario nativo de Ubuntu y la IP Pública provista por AWS:</p>
+            <pre>ssh -i bernerspaiva.pem ubuntu@18.224.21.104</pre>
+            <p><em>Nota: Si aparece una confirmación de autenticidad por primera vez, escriba <code>yes</code> y presione Enter.</em></p>
+        </div>
+
+        <div class="card">
+            <h3>Paso 3: Instalación de Dependencias del Servidor (Stack LEMP)</h3>
+            <p>Una vez dentro del servidor remoto, ejecute los siguientes comandos en orden secuencial para actualizar el sistema operativo e instalar el servidor web Nginx, la base de datos MySQL y el procesador PHP:</p>
+            <pre># 1. Actualizar el gestor de paquetes
+sudo apt update && sudo apt upgrade -y
+
+# 2. Instalar el servidor web Nginx
+sudo apt install nginx -y
+
+# 3. Instalar el motor de base de datos MySQL
+sudo apt install mysql-server -y
+
+# 4. Instalar PHP-FPM junto con su extensión de conexión de datos
+sudo apt install php-fpm php-mysql -y</pre>
+        </div>
+
+        <div class="card">
+            <h3>Paso 4: Configuración de la Base de Datos MySQL</h3>
+            <ol>
+                <li>Acceda al gestor de bases de datos mediante privilegios elevados:
+                    <pre>sudo mysql</pre>
+                </li>
+                <li>Dentro de la consola interactiva de MySQL (<code>mysql&gt;</code>), ejecute las siguientes instrucciones para crear la base de datos, el usuario dedicado y otorgarle accesos locales:
+                    <pre style="color: #a6e22e;">CREATE DATABASE laravel_db;
+CREATE USER 'laravel_user'@'localhost' IDENTIFIED BY 'TuContraseñaSegura123#';
+GRANT ALL PRIVILEGES ON laravel_db.* TO 'laravel_user'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;</pre>
+                </li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h3>Paso 5: Despliegue de los Archivos del Proyecto y Permisos</h3>
+            <p>Los archivos de la aplicación estructurada deben alojarse de forma limpia directamente dentro de la ruta pública predeterminada de Linux: <code>/var/www/html</code>.</p>
+            <ol>
+                <li>Suba su carpeta mediante una herramienta visual SFTP (como WinSCP, FileZilla o la extensión Remote-SSH de VS Code).</li>
+                <li>Mueva el contenido interno de su proyecto hacia la raíz pública:
+                    <pre>sudo mv /home/ubuntu/tu-carpeta-web/* /var/www/html/</pre>
+                </li>
+                <li><strong>Establecer los Permisos del Sistema:</strong> Indíquele a Linux que el servidor web <code>www-data</code> es el dueño legítimo de los archivos para evitar errores de acceso denegado (403 Forbidden):
+                    <pre>sudo chown -R www-data:www-data /var/www/html
+sudo chmod -R 755 /var/www/html</pre>
+                </li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h3>Paso 6: Configuración del Servidor Web (Nginx VirtualHost)</h3>
+            <p>Modifique el archivo de configuración del host virtual por defecto para que aprenda a procesar archivos PHP estructurados y apunte a la ruta raíz.</p>
+            <ol>
+                <li>Edite el archivo utilizando el editor nativo:
+                    <pre>sudo nano /etc/nginx/sites-available/default</pre>
+                </li>
+                <li>Limpie el contenido del archivo con <code>Ctrl + K</code> y pegue exactamente la siguiente estructura de directivas:
+<pre style="color: #66d9ef;">server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    root /var/www/html;
+    index index.php index.html index.htm;
+
+    server_name 18.224.21.104;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+    }
+
+    location ~ /\.ht {
+        deny all;
+    }
+}</pre>
+                </li>
+                <li>Guarde los cambios presionando <code>Ctrl + O</code>, asiente con <code>Enter</code> y salga con <code>Ctrl + X</code>.</li>
+                <li>Valide que la sintaxis de Nginx no posea errores y reinicie el servicio web:
+                    <pre>sudo nginx -t
+sudo systemctl restart nginx</pre>
+                </li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h3>Anexo: Código del Proyecto de Muestra (Médicos y Atenciones)</h3>
+            <p>A continuación, se detalla la estructura lógica de los 4 componentes creados para validar el correcto funcionamiento del servidor de base de datos en conjunto con el entorno gráfico frontend:</p>
+            
+            <p><span class="badge">1. Estructura Relacional (Carga SQL)</span></p>
+            <pre style="color: #e6db74;">USE laravel_db;
+CREATE TABLE medicos (
+    numerocolegiatura VARCHAR(20) PRIMARY KEY,
+    especialidad VARCHAR(100) NOT NULL,
+    nombresapellidos VARCHAR(250) NOT NULL
+);
+CREATE TABLE atenciones (
+    numeroatencion INT AUTO_INCREMENT PRIMARY KEY,
+    numerocolegiatura VARCHAR(20),
+    horario_atencion VARCHAR(100) NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (numerocolegiatura) REFERENCES medicos(numerocolegiatura)
+);</pre>
+
+            <p><span class="badge">2. Conexión de Datos (conexion.php)</span></p>
+            <pre>&lt;?php
+$conn = new mysqli("127.0.0.1", "laravel_user", "TuContraseñaSegura123#", "laravel_db");
+if ($conn-&gt;connect_error) { die("Error: " . $conn-&gt;connect_error); }
+$conn-&gt;set_charset("utf8mb4");
+?&gt;</pre>
+
+            <p><span class="badge">3. Interfaz Dinámica (index.php)</span></p>
+            <p>Contiene formularios de captura con métodos de petición HTTP POST dirigidos hacia la misma raíz, inyectando los datos de las entidades Médico y Atención mediante sentencias preparadas eficientes (<code>prepare / bind_param</code>) y listando los registros en tablas HTML cruzando tablas mediante <code>INNER JOIN</code>.</p>
+
+            <p><span class="badge">4. Lógica de Cliente y Diseño (script.js / estilos.css)</span></p>
+            <p>El código JavaScript intercepta el evento <code>submit</code> del lado del cliente, garantizando mediante validaciones de tipo que los costos de atención no posean importes negativos antes del procesamiento del backend. El CSS aplica un layout limpio y adaptable usando variables CSS nativas.</p>
+        </div>
+
+    </div>
+
+    <footer>
+        <p>&copy; 2026 - Universidad Nacional de Piura | Entornos Cloud & Servicios Web</p>
+    </footer>
+
+</body>
+</html>
